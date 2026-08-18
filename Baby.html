@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Карта Самоприкорма</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --accent: #ec4899;
+      --border: #e2e8f0;
+      --allergen: #d97706;
+      --allergen-bg: #fef3c7;
+      --allergen-border: #fde68a;
+
+      /* Палитра категорий */
+      --cat-green-bg: #ecfdf5;
+      --cat-green-header: #d1fae5;
+      --cat-green-border: #a7f3d0;
+      --cat-green-title: #065f46;
+      --cat-green-badge: #10b981;
+
+      --cat-blue-bg: #eff6ff;
+      --cat-blue-header: #dbeafe;
+      --cat-blue-border: #bfdbfe;
+      --cat-blue-title: #1e40af;
+      --cat-blue-badge: #3b82f6;
+
+      --cat-coral-bg: #fff1f2;
+      --cat-coral-header: #ffe4e6;
+      --cat-coral-border: #fecdd3;
+      --cat-coral-title: #9f1239;
+      --cat-coral-badge: #f43f5e;
+
+      --cat-amber-bg: #fefce8;
+      --cat-amber-header: #fef9c3;
+      --cat-amber-border: #fef08a;
+      --cat-amber-title: #854d0e;
+      --cat-amber-badge: #eab308;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 70px; }
+
+    header {
+      background: #ffffff;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-content { max-width: 900px; margin: 0 auto; }
+    h1 { font-size: 1.35rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+    .subtitle { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* Прогресс-бар */
+    .progress-box { margin-top: 12px; }
+    .progress-info { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700; margin-bottom: 5px; color: #475569; }
+    .progress-bar-bg { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6, #10b981);
+      width: 0%;
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Поиск и быстрые кнопки */
+    .controls { max-width: 900px; margin: 18px auto 0; padding: 0 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .search-input {
+      flex: 1; min-width: 200px; padding: 11px 16px; border: 2px solid var(--border);
+      border-radius: 12px; font-size: 0.9rem; background: #fff; outline: none; transition: border-color 0.2s;
+    }
+    .search-input:focus { border-color: #8b5cf6; }
+    .btn-reset {
+      padding: 11px 16px; background: #fee2e2; border: 1px solid #fca5a5;
+      border-radius: 12px; font-size: 0.85rem; color: #b91c1c; cursor: pointer; font-weight: 700; transition: 0.2s;
+    }
+    .btn-reset:hover { background: #fecaca; }
+
+    main { max-width: 900px; margin: 18px auto; padding: 0 16px; display: grid; gap: 20px; }
+
+    /* Памятка безопасности */
+    .memo-card {
+      background: linear-gradient(135deg, #fff1f2, #fff7ed);
+      border: 2px solid #fed7aa;
+      border-radius: 16px;
+      padding: 16px 18px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      box-shadow: 0 3px 10px rgba(249, 115, 22, 0.05);
+    }
+    .memo-card strong { color: #c2410c; display: block; margin-bottom: 6px; font-size: 0.95rem; }
+    .memo-card ul { padding-left: 20px; margin-top: 6px; color: #475569; }
+    .memo-card li { margin-bottom: 4px; }
+
+    /* Категории карточек */
+    .category-card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      border: 2px solid transparent;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+      transition: transform 0.15s ease;
+    }
+
+    .category-header {
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+    }
+    .category-title { font-size: 1rem; font-weight: 800; }
+    .category-badge { font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; color: #fff; }
+
+    /* Специфические цвета для каждой категории */
+    .category-card[data-category="veg_fruits"] { border-color: var(--cat-green-border); }
+    .category-card[data-category="veg_fruits"] .category-header { background: var(--cat-green-header); }
+    .category-card[data-category="veg_fruits"] .category-title { color: var(--cat-green-title); }
+    .category-card[data-category="veg_fruits"] .category-badge { background: var(--cat-green-badge); }
+    .category-card[data-category="veg_fruits"] .item-label:hover { background: #f0fdf4; }
+
+    .category-card[data-category="carbs"] { border-color: var(--cat-blue-border); }
+    .category-card[data-category="carbs"] .category-header { background: var(--cat-blue-header); }
+    .category-card[data-category="carbs"] .category-title { color: var(--cat-blue-title); }
+    .category-card[data-category="carbs"] .category-badge { background: var(--cat-blue-badge); }
+    .category-card[data-category="carbs"] .item-label:hover { background: #f0f9ff; }
+
+    .category-card[data-category="proteins"] { border-color: var(--cat-coral-border); }
+    .category-card[data-category="proteins"] .category-header { background: var(--cat-coral-header); }
+    .category-card[data-category="proteins"] .category-title { color: var(--cat-coral-title); }
+    .category-card[data-category="proteins"] .category-badge { background: var(--cat-coral-badge); }
+    .category-card[data-category="proteins"] .item-label:hover { background: #fff1f2; }
+
+    .category-card[data-category="fats"] { border-color: var(--cat-amber-border); }
+    .category-card[data-category="fats"] .category-header { background: var(--cat-amber-header); }
+    .category-card[data-category="fats"] .category-title { color: var(--cat-amber-title); }
+    .category-card[data-category="fats"] .category-badge { background: #d97706; }
+    .category-card[data-category="fats"] .item-label:hover { background: #fefce8; }
+
+    /* Список чекбоксов */
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1px;
+      background: #e2e8f0;
+    }
+    .item-label {
+      background: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s;
+    }
+    .item-label input[type="checkbox"] {
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #cbd5e1;
+      border-radius: 6px;
+      cursor: pointer;
+      display: grid;
+      place-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+      background: #fff;
+    }
+    .item-label input[type="checkbox"]:checked {
+      background: #10b981;
+      border-color: #10b981;
+    }
+    .item-label input[type="checkbox"]:checked::before {
+      content: "✔";
+      font-size: 12px;
+      color: #fff;
+      font-weight: 900;
+    }
+    .item-label.checked {
+      text-decoration: line-through;
+      color: #94a3b8;
+      background: #f8fafc !important;
+    }
+
+    .tag-allergen {
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fde68a;
+      margin-left: auto;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    /* Блок трекера аллергенов */
+    .allergen-card {
+      background: #fffbeb;
+      border: 2px solid #fde68a;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.06);
+    }
+    .allergen-card .category-header {
+      background: #fef3c7;
+      border-bottom: 1px solid #fde68a;
+    }
+    .allergen-tracker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+      padding: 16px;
+    }
+    .allergen-item {
+      background: #ffffff;
+      border: 1.5px solid #fde68a;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+    }
+    .allergen-name { font-size: 0.88rem; font-weight: 700; color: #92400e; }
+    .days-steps { display: flex; gap: 8px; align-items: center; }
+    .day-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #b45309;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .day-step input {
+      width: 18px;
+      height: 18px;
+      accent-color: #d97706;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-content">
+      <h1>👶 Самоприкорм. Старт</h1>
+      <div class="subtitle">Интерактивный конструктор и трекер рациона</div>
+      
+      <div class="progress-box">
+        <div class="progress-info">
+          <span>Опробовано продуктов</span>
+          <span id="progress-text">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progress-bar"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="controls">
+    <input type="text" id="search" class="search-input" placeholder="🔍 Найти продукт..." oninput="handleSearch(this.value)" />
+    <button class="btn-reset" onclick="resetAll()">Сбросить всё</button>
+  </div>
+
+  <main id="main-content">
+
+    <!-- Памятка безопасности -->
+    <div class="memo-card">
+      <strong>⚠️ Важные правила безопасности:</strong>
+      <ul>
+        <li>Используйте безопасную подачу продуктов, не круглые твердые кусочки.</li>
+        <li>Не отходите от ребенка, не оставляйте его наедине с едой!</li>
+        <li>Вводите не более 1 нового продукта в день.</li>
+        <li>Аллерген вводите в течение 3 дней, начиная с микродозы утром.</li>
+        <li>Не вводите новый продукт, если малыш болеет или недавно была прививка.</li>
+      </ul>
+    </div>
+
+    <!-- ТРЕКЕР АЛЛЕРГЕНОВ (1-2-3 день) -->
+    <div class="allergen-card">
+      <div class="category-header">
+        <span class="category-title" style="color: #92400e;">⚠️ Трекер ввода топ-аллергенов (3 дня)</span>
+        <span class="category-badge" style="background: #f59e0b;">3 дня наблюдений</span>
+      </div>
+      <div class="allergen-tracker-grid" id="allergen-tracker"></div>
+    </div>
+
+    <!-- КАТЕГОРИИ ПРОДУКТОВ -->
+    <div id="categories-container" style="display: grid; gap: 20px;"></div>
+
+  </main>
+
+  <script>
+    const ALLERGEN_TRACKER_ITEMS = [
+      "Молочные продукты", "Рыба", "Арахис", "Глютен (всё из пшеницы)",
+      "Яйца", "Кунжут", "Сельдерей", "Горчица", "Цитрус"
+    ];
+
+    const DATA = [
+      {
+        id: "veg_fruits",
+        title: "🥦 Овощи и фрукты",
+        share: "49% тарелки",
+        items: [
+          { name: "Малина" }, { name: "Виноград" }, { name: "Клубника" }, { name: "Голубика" },
+          { name: "Ежевика" }, { name: "Крыжовник" }, { name: "Смородина" }, { name: "Яблоко" },
+          { name: "Груша" }, { name: "Слива" }, { name: "Абрикос" }, { name: "Персик" },
+          { name: "Нектарин" }, { name: "Гранат" }, { name: "Апельсин" }, { name: "Мандарин" },
+          { name: "Киви" }, { name: "Банан" }, { name: "Хурма" }, { name: "Лимон" },
+          { name: "Ананас" }, { name: "Дыня" }, { name: "Арбуз" }, { name: "Манго" },
+          { name: "Чернослив" }, { name: "Изюм" }, { name: "Клюква" }, { name: "Брусника" },
+          { name: "Облепиха" }, { name: "Грейпфрут" }, { name: "Лайм" }, { name: "Инжир" },
+          { name: "Авокадо" }, { name: "Огурец" }, { name: "Помидор" }, { name: "Брокколи" },
+          { name: "Цветная капуста" }, { name: "Брюссельская капуста" }, { name: "Белокочанная капуста" },
+          { name: "Тыква" }, { name: "Болгарский перец" }, { name: "Зеленый горошек" },
+          { name: "Морковь" }, { name: "Баклажан" }, { name: "Кукуруза" }, { name: "Свекла" },
+          { name: "Редис" }, { name: "Репа" }, { name: "Кабачок" }, { name: "Цукини" },
+          { name: "Лук" }, { name: "Укроп" }, { name: "Петрушка" }
+        ]
+      },
+      {
+        id: "carbs",
+        title: "🌾 Углеводы",
+        share: "25% тарелки",
+        items: [
+          { name: "Картофель" }, { name: "Батат" }, { name: "Макароны", allergen: true },
+          { name: "Гречневая каша" }, { name: "Овсяная каша" }, { name: "Кукурузная каша" },
+          { name: "Ячневая каша" }, { name: "Пшеничная каша", allergen: true }, { name: "Булгур" },
+          { name: "Рис" }, { name: "Киноа" }, { name: "Фасоль" }, { name: "Горох" },
+          { name: "Кускус" }, { name: "Хлеб" }
+        ]
+      },
+      {
+        id: "proteins",
+        title: "🍗 Белки",
+        share: "25% тарелки",
+        items: [
+          { name: "Говядина" }, { name: "Курица" }, { name: "Кролик" }, { name: "Индейка" },
+          { name: "Телятина" }, { name: "Молоко (в составе блюд)", allergen: true },
+          { name: "Сыр", allergen: true }, { name: "Йогурт", allergen: true },
+          { name: "Творог", allergen: true }, { name: "Яйцо", allergen: true },
+          { name: "Рыба белая", allergen: true }, { name: "Рыба красная", allergen: true },
+          { name: "Креветки", allergen: true }
+        ]
+      },
+      {
+        id: "fats",
+        title: "🫒 Жиры",
+        share: "1% тарелки",
+        items: [
+          { name: "Сливочное масло" },
+          { name: "Оливковое масло" }
+        ]
+      }
+    ];
+
+    let state = JSON.parse(localStorage.getItem('baby_food_tracker_v1') || '{}');
+
+    function saveState() {
+      localStorage.setItem('baby_food_tracker_v1', JSON.stringify(state));
+      updateProgress();
+    }
+
+    function renderAll() {
+      const allergenContainer = document.getElementById('allergen-tracker');
+      allergenContainer.innerHTML = ALLERGEN_TRACKER_ITEMS.map((item, idx) => {
+        const d1 = state[`alg_${idx}_1`] ? 'checked' : '';
+        const d2 = state[`alg_${idx}_2`] ? 'checked' : '';
+        const d3 = state[`alg_${idx}_3`] ? 'checked' : '';
+        return `
+          <div class="allergen-item">
+            <span class="allergen-name">${item}</span>
+            <div class="days-steps">
+              <label class="day-step"><input type="checkbox" ${d1} onchange="toggleAllergen(${idx}, 1, this.checked)">1 дн</label>
+              <label class="day-step"><input type="checkbox" ${d2} onchange="toggleAllergen(${idx}, 2, this.checked)">2 дн</label>
+              <label class="day-step"><input type="checkbox" ${d3} onchange="toggleAllergen(${idx}, 3, this.checked)">3 дн</label>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const catContainer = document.getElementById('categories-container');
+      catContainer.innerHTML = DATA.map(cat => `
+        <div class="category-card" data-category="${cat.id}">
+          <div class="category-header">
+            <span class="category-title">${cat.title}</span>
+            <span class="category-badge">${cat.share}</span>
+          </div>
+          <div class="items-grid">
+            ${cat.items.map(item => {
+              const isChecked = !!state[item.name];
+              return `
+                <label class="item-label ${isChecked ? 'checked' : ''}" data-name="${item.name.toLowerCase()}">
+                  <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleItem('${item.name}', this.checked, this.parentElement)">
+                  <span>${item.name}</span>
+                  ${item.allergen ? '<span class="tag-allergen">аллерген</span>' : ''}
+                </label>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      updateProgress();
+    }
+
+    function toggleItem(name, isChecked, labelEl) {
+      state[name] = isChecked;
+      if (isChecked) {
+        labelEl.classList.add('checked');
+      } else {
+        labelEl.classList.remove('checked');
+      }
+      saveState();
+    }
+
+    function toggleAllergen(idx, day, isChecked) {
+      state[`alg_${idx}_${day}`] = isChecked;
+      saveState();
+    }
+
+    function updateProgress() {
+      let total = 0;
+      let checked = 0;
+      DATA.forEach(cat => {
+        cat.items.forEach(item => {
+          total++;
+          if (state[item.name]) checked++;
+        });
+      });
+      const pct = total ? Math.round((checked / total) * 100) : 0;
+      document.getElementById('progress-bar').style.width = pct + '%';
+      document.getElementById('progress-text').innerText = `${checked} из ${total} (${pct}%)`;
+    }
+
+    function handleSearch(query) {
+      const q = query.trim().toLowerCase();
+      document.querySelectorAll('.item-label').forEach(el => {
+        const name = el.getAttribute('data-name');
+        el.style.display = name.includes(q) ? 'flex' : 'none';
+      });
+    }
+
+    function resetAll() {
+      if (confirm('Сбросить весь отмеченный прогресс?')) {
+        state = {};
+        saveState();
+        renderAll();
+      }
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
